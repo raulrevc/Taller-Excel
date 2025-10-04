@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Taller de Fórmulas Básicas de Excel</title>
+
     <style>
         /* --- Reseteo Básico y Globales --- */
         * {
@@ -188,6 +189,80 @@
             background-color: #0D6535; /* Verde más oscuro */
         }
 
+        /* --- Modal para Email --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h3 {
+            color: #107C41;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 20px 0;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .modal-content input[type="email"]:focus {
+            outline: none;
+            border-color: #107C41;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .modal-btn-cancel {
+            background-color: #ccc;
+            color: #333;
+        }
+
+        .modal-btn-cancel:hover {
+            background-color: #999;
+        }
+
+        .modal-btn-send {
+            background-color: #107C41;
+            color: white;
+        }
+
+        .modal-btn-send:hover {
+            background-color: #0D6535;
+        }
+
         /* --- Resultados del Examen --- */
         #resultados-examen {
             margin-top: 30px;
@@ -350,6 +425,20 @@
 
     </main>
 
+    <!-- Modal para solicitar nombre y correo del estudiante -->
+    <div id="emailModal" class="modal">
+        <div class="modal-content">
+            <h3>Enviar Resultados</h3>
+            <p>Ingresa tus datos para enviar los resultados al profesor:</p>
+            <input type="text" id="studentName" placeholder="Tu nombre completo" required style="width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 5px; font-size: 1em;">
+            <input type="email" id="studentEmail" placeholder="Tu correo electrónico" required style="width: 100%; padding: 12px; margin: 10px 0 20px 0; border: 2px solid #ddd; border-radius: 5px; font-size: 1em;">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeEmailModal()">Cancelar</button>
+                <button class="modal-btn modal-btn-send" onclick="sendResultsByEmail()">Enviar</button>
+            </div>
+        </div>
+    </div>
+
     <footer class="main-footer">
         <p>&copy; 2023 Taller de Fórmulas de Excel. Creado con fines educativos.</p>
     </footer>
@@ -491,6 +580,84 @@
             document.getElementById('score').textContent = `Tu puntuación: ${score} de ${quizData.length}`;
             document.getElementById('resultados-examen').style.display = 'block';
             document.getElementById('resultados-examen').scrollIntoView({ behavior: 'smooth' });
+
+            // Mostrar modal para enviar resultados por email
+            document.getElementById('emailModal').style.display = 'block';
+        }
+
+        function closeEmailModal() {
+            document.getElementById('emailModal').style.display = 'none';
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentEmail').value = '';
+        }
+
+        function sendResultsByEmail() {
+            const studentName = document.getElementById('studentName').value.trim();
+            const studentEmail = document.getElementById('studentEmail').value.trim();
+
+            if (!studentName) {
+                alert('Por favor ingresa tu nombre completo');
+                return;
+            }
+
+            if (!studentEmail || !validateEmail(studentEmail)) {
+                alert('Por favor ingresa un correo electrónico válido');
+                return;
+            }
+
+            // Preparar el contenido del email con los resultados
+            const resultsContainer = document.getElementById('results-container');
+            const score = document.getElementById('score').textContent;
+
+            // Crear el contenido de texto del email
+            let resultsText = `RESULTADOS DEL EXAMEN - TALLER DE EXCEL\n\n`;
+            resultsText += `Estudiante: ${studentName}\n`;
+            resultsText += `Email: ${studentEmail}\n`;
+            resultsText += `${score}\n\n`;
+            resultsText += `DETALLE DE RESPUESTAS:\n\n`;
+
+            // Extraer resultados en formato texto
+            quizData.forEach((item, index) => {
+                const selectedOption = document.querySelector(`input[name="question${index}"]:checked`);
+                const userAnswer = selectedOption ? selectedOption.value : 'No respondida';
+                const isCorrect = userAnswer === item.answer;
+
+                resultsText += `${index + 1}. ${item.question}\n`;
+                resultsText += `   Tu respuesta: ${userAnswer}\n`;
+                resultsText += `   Respuesta correcta: ${item.answer}\n`;
+                resultsText += `   Estado: ${isCorrect ? 'CORRECTA ✓' : 'INCORRECTA ✗'}\n\n`;
+            });
+
+            // Crear FormData para enviar por FormSubmit
+            const formData = new FormData();
+            formData.append('_subject', `Resultados del Examen - ${studentName}`);
+            formData.append('Estudiante', studentName);
+            formData.append('Email_Estudiante', studentEmail);
+            formData.append('Puntuacion', score);
+            formData.append('Resultados_Detallados', resultsText);
+
+            // Enviar usando FormSubmit
+            fetch('https://formsubmit.co/raulrevc@gmail.com', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert('¡Resultados enviados exitosamente al profesor!');
+                    closeEmailModal();
+                } else {
+                    alert('Error al enviar el email. Por favor intenta nuevamente.');
+                }
+            })
+            .catch(error => {
+                alert('Error al enviar el email. Por favor intenta nuevamente.');
+                console.error('Error:', error);
+            });
+        }
+
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
         }
 
         // Cargar el quiz cuando la página esté lista
