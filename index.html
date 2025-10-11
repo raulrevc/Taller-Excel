@@ -631,22 +631,32 @@
             // Crear FormData para enviar por FormSubmit
             const formData = new FormData();
             formData.append('_subject', `Resultados del Examen - ${studentName}`);
+            formData.append('_captcha', 'false'); // Desactivar captcha
+            formData.append('_template', 'table'); // Usar template de tabla
             formData.append('Estudiante', studentName);
             formData.append('Email_Estudiante', studentEmail);
             formData.append('Puntuacion', score);
             formData.append('Resultados_Detallados', resultsText);
 
+            // Mostrar mensaje de envío
+            alert('Enviando resultados al profesor...');
+
             // Enviar usando FormSubmit
-            fetch('https://formsubmit.co/raulrevc@gmail.com', {
+            fetch('https://formsubmit.co/ajax/raulrevc@gmail.com', {
                 method: 'POST',
+                headers: {
+                    'Accept': 'application/json'
+                },
                 body: formData
             })
-            .then(response => {
-                if (response.ok) {
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
                     alert('¡Resultados enviados exitosamente al profesor!');
                     closeEmailModal();
                 } else {
                     alert('Error al enviar el email. Por favor intenta nuevamente.');
+                    console.error('Error en respuesta:', data);
                 }
             })
             .catch(error => {
